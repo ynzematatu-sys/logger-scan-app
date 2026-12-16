@@ -14,6 +14,16 @@ hallen en loggers zijn verzonnen.
 | 3 | Klanten/hallen beheren, plattegrond-editor (incl. pdf/afbeelding als achtergrond), positievoorstel volgens regels, posities aantikken | ✅ klaar |
 | 4 | Offline (PWA) en synchronisatiewachtrij (met nep-server) | ✅ klaar |
 
+## Toegangscode
+
+De testsite vraagt bij het openen om een toegangscode (één keer per toestel/browser).
+Alleen een PBKDF2-hash van de code staat in `src/config/accessCode.ts`, de code zelf nergens.
+Nieuwe code: `node scripts/make-access-code.mjs <nieuwe code>` en plak de uitvoer in dat bestand.
+
+> ⚠️ Dit is een **drempel tegen toevallige bezoekers, geen echte beveiliging**: de controle draait in
+> de browser en is te omzeilen door wie de code van de app leest. Zet er nooit echte klantdata achter.
+> Echte beveiliging hoort vóór de site (bijv. Cloudflare Access of bedrijfslogin) en op de server.
+
 ## Starten
 
 Nodig: Node.js 20 of nieuwer.
