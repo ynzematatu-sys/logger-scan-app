@@ -12,7 +12,7 @@ hallen en loggers zijn verzonnen.
 | 1 | Register, ophangen/ophalen met handmatige invoer, mock-databron, CSV, tests | ✅ klaar |
 | 2 | QR-scannen met de telefooncamera, test-QR-codes | ✅ klaar |
 | 3 | Klanten/hallen beheren, plattegrond-editor (incl. pdf/afbeelding als achtergrond), positievoorstel volgens regels, posities aantikken | ✅ klaar |
-| 4 | Offline (PWA) en synchronisatiewachtrij | gepland |
+| 4 | Offline (PWA) en synchronisatiewachtrij (met nep-server) | ✅ klaar |
 
 ## Starten
 
@@ -36,6 +36,30 @@ npm run build    # productieversie in dist/
   Open dat op een telefoon in hetzelfde wifi-netwerk. Het certificaat is zelfondertekend: de browser
   waarschuwt eenmalig; kies *Geavanceerd → toch doorgaan*. De camera werkt in de browser
   alleen via https (of op `localhost`); zonder https kun je het nummer nog wel intypen.
+
+## Offline en synchronisatie
+
+- **PWA:** na het eerste bezoek met verbinding bewaart een service worker de hele app op het toestel
+  (ook scanner en pdf-code). Daarna start en werkt hij zonder bereik. Tip: *Zet op beginscherm*
+  (iPhone: Deel → Zet op beginscherm; Android: menu → App installeren). Op iPhone kan Safari
+  gegevens van websites die je lang niet hebt gebruikt opruimen; als app op het beginscherm is dat
+  voor zover bekend minder streng. Test dit voordat je erop vertrouwt.
+- **Scans worden altijd eerst lokaal opgeslagen** (IndexedDB) en komen in een **wachtrij**.
+  `SyncService` (`src/sync/syncService.ts`) stuurt ze, oudste eerst en in batches, naar een `SyncTarget`
+  zodra er verbinding is: bij terugkeer van de verbinding, na elke scan en elke 30 s. Lukt versturen niet,
+  dan blijven ze in de wachtrij; er gaat niets verloren.
+- **Nep-server:** `src/sync/mockSyncTarget.ts` onthoudt alleen welke scans hij "ontving". In het
+  *Testpaneel* kun je hem onbereikbaar maken. Een echte server (bijv. op AWS) implementeert de interface
+  `SyncTarget` (`src/sync/syncTarget.ts`) en wordt ingesteld in `src/services/index.ts`. Versturen moet
+  idempotent zijn: elke scan heeft een vaste id en mag dubbel aankomen.
+- **Statusbolletje rechtsboven:** ✓ = alles verstuurd · ↑ n = n scans wachten · offline · n = geen verbinding ·
+  ⚠ n = versturen mislukt. Tik erop voor details (Testpaneel).
+- **Zonder verbinding** is de loggerstatus *onbekend* (de databron is dan niet te bereiken). Ophangen kan
+  wel (na bevestiging), maar "Klaar om te vertrekken" verschijnt pas als de status weer gecontroleerd is.
+
+**Nog niet opgelost (nodig zodra er een echte server is):** de server moet bepalen wat er gebeurt als twee
+toestellen offline dezelfde logger of positie registreren, en de toestellen moeten het register van de
+server terug ophalen. Nu heeft elk toestel zijn eigen register.
 
 ## QR-scannen
 
@@ -62,8 +86,7 @@ Telefoon en pc zien dus elk hun eigen testdata. *Testpaneel → Testdata resette
   drie mappings (één half opgehangen).
 - **Posities van de voorbeeldhallen:** voorgesteld met de placeholder-regels.
 - **Geen server:** alle opslag loopt via de interface `Repository` (`src/data/repository.ts`),
-  nu met IndexedDB (`dexieRepository.ts`). Een server/AWS-versie implementeert dezelfde interface.
-  Elke scan heeft een `syncedAt`-veld als basis voor de synchronisatiewachtrij.
+  nu met IndexedDB (`dexieRepository.ts`). Versturen gaat naar een **nep-server** (`src/sync/mockSyncTarget.ts`).
 
 ## Positieregels (PLACEHOLDERS)
 
@@ -119,6 +142,7 @@ vanaf 100 posities P001 …). Het aantal posities is het aantal benodigde logger
 - **Vite + React + TypeScript:** gangbaar, snel, makkelijk over te dragen.
 - **Dexie (IndexedDB):** betrouwbare lokale opslag die offline werkt.
 - **HashRouter:** werkt op GitHub Pages zonder serverinstellingen.
+- **vite-plugin-pwa (Workbox):** standaardmanier om een Vite-app offline te laten werken.
 - **Kernlogica los van de interface:** `src/domain/` (puur TypeScript) en
   `src/services/scanService.ts`. Dat is getest en kan later naar een server of Ambient.
 
@@ -131,6 +155,7 @@ src/
   data/        Repository-interface, IndexedDB- en geheugenversie, seed-data
   status/      LoggerStatusSource-interface + nep-databron
   services/    ScanService (koppelt logica, opslag en status) + app-instellingen
+  sync/        SyncTarget-interface, nep-server, SyncService (wachtrij)
   ui/          schermen en componenten
 tests/         Vitest-tests
 ```

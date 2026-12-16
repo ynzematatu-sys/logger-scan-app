@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useSyncState } from '../hooks';
 import type { LoggerStatus } from '../../domain/types';
 import type { ScanWarning } from '../../domain/scanning';
 // Loaded on first use: keeps the QR library out of the start-up bundle.
@@ -10,9 +11,22 @@ export function Header({ title, back }: { title: string; back?: string }) {
     <header className="topbar">
       {back ? <Link to={back} className="back" aria-label="Terug">‹</Link> : <span className="back" />}
       <h1>{title}</h1>
+      <SyncPill />
       <span className="test-badge" title="Testomgeving – nepdata">TEST</span>
     </header>
   );
+}
+
+/** Connection + sync queue status, always visible in the header. */
+export function SyncPill() {
+  const s = useSyncState();
+  const [label, cls, tip] = !s.online
+    ? [`offline${s.pending ? ` · ${s.pending}` : ''}`, 'pill-off', `Geen verbinding. ${s.pending} scan(s) wachten; ze worden verstuurd zodra er weer verbinding is.`]
+    : s.syncing ? ['sync…', 'pill-busy', 'Bezig met versturen']
+    : s.lastError ? [`⚠ ${s.pending}`, 'pill-err', `Versturen mislukt: ${s.lastError}. ${s.pending} scan(s) wachten.`]
+    : s.pending ? [`↑ ${s.pending}`, 'pill-busy', `${s.pending} scan(s) wachten op versturen`]
+    : ['✓', 'pill-ok', 'Alle scans verstuurd'];
+  return <Link to="/test" className={`sync-pill ${cls}`} title={tip} aria-label={tip}>{label}</Link>;
 }
 
 export function StatusBadge({ status }: { status?: LoggerStatus }) {

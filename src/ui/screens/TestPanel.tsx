@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { repo, statusSource } from '../../services';
+import { repo, statusSource, syncService, syncTarget } from '../../services';
 import { resetToSeed, FIRST_LOGGER, LAST_LOGGER } from '../../data/seed';
 import { DEFAULT_OFFLINE } from '../../status/mockStatusSource';
 import { normalizeLoggerNumber } from '../../domain/scanning';
-import { useRepo } from '../hooks';
+import { formatDateTime, useRepo, useSyncState } from '../hooks';
 import { Link } from 'react-router-dom';
 import { Card, Header, LoggerInput } from '../components/common';
 
@@ -12,6 +12,10 @@ export function TestPanel() {
   const [msg, setMsg] = useState<string>();
   useEffect(() => statusSource.subscribe(() => setOffline(statusSource.offlineList())), []);
   const unsynced = useRepo(() => repo.getUnsyncedEvents(), []) ?? [];
+  const sync = useSyncState();
+  const [reachable, setReachable] = useState(syncTarget.reachable);
+  const [received, setReceived] = useState(syncTarget.receivedCount());
+  useEffect(() => setReceived(syncTarget.receivedCount()), [sync]);
 
   const toggle = (raw: string) => {
     const n = normalizeLoggerNumber(raw);
@@ -47,16 +51,35 @@ export function TestPanel() {
           </div>
         </Card>
         <Card className="card-test">
+          <h3>Offline en synchronisatie</h3>
+          <p className="muted small">Scans worden altijd eerst op het toestel opgeslagen en daarna naar de server gestuurd.
+            In deze test is dat een <b>nep-server</b>: er gaat niets naar een echt systeem.</p>
+          <table className="table">
+            <tbody>
+              <tr><td>Verbinding (toestel)</td><td>{sync.online ? 'online' : <b className="warn-text">offline</b>}</td></tr>
+              <tr><td>Scans in wachtrij</td><td><b>{unsynced.length}</b>{sync.syncing ? ' (bezig…)' : ''}</td></tr>
+              <tr><td>Laatst verstuurd</td><td>{formatDateTime(sync.lastSyncAt) || '–'}</td></tr>
+              {sync.lastError && <tr><td>Laatste fout</td><td className="warn-text">{sync.lastError}</td></tr>}
+              <tr><td>Ontvangen door nep-server</td><td>{received}</td></tr>
+            </tbody>
+          </table>
+          <label className="check"><input type="checkbox" checked={reachable}
+            onChange={(e) => { syncTarget.reachable = e.target.checked; setReachable(e.target.checked); if (e.target.checked) syncService.syncNow(); }} />
+            Nep-server bereikbaar</label>
+          <button className="btn" onClick={() => syncService.syncNow()}>Nu synchroniseren</button>
+          <p className="muted small">Echt offline testen: zet de telefoon in vliegtuigmodus (de app moet één keer online geopend zijn).
+            Loggerstatus wordt dan "onbekend", scans gaan in de wachtrij en worden verstuurd zodra er weer verbinding is.</p>
+        </Card>
+        <Card className="card-test">
           <h3>Test-QR-codes</h3>
           <p className="muted small">Een vel QR-codes voor de nep-loggers, om het scannen met de camera te testen.</p>
           <Link className="btn" to="/test/qr">QR-codes tonen / afdrukken</Link>
         </Card>
         <Card className="card-test">
           <h3>Testdata</h3>
-          <p className="muted small">Scans nog niet gesynchroniseerd (wachtrij voor een latere server): {unsynced.length}</p>
           <button className="btn warn" onClick={async () => {
             if (!confirm('Alle gegevens in deze browser wissen en de voorbeelddata terugzetten?')) return;
-            await resetToSeed(repo); statusSource.setAll(DEFAULT_OFFLINE); setMsg('Testdata teruggezet.');
+            await resetToSeed(repo); statusSource.setAll(DEFAULT_OFFLINE); syncTarget.reset(); setMsg('Testdata teruggezet.');
           }}>Testdata resetten</button>
         </Card>
       </main>

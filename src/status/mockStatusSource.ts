@@ -24,6 +24,11 @@ export class MockStatusSource implements LoggerStatusSource {
   async getStatuses(numbers: string[]): Promise<Record<string, LoggerStatus>> {
     const now = Date.now();
     const out: Record<string, LoggerStatus> = {};
+    // Like a real online source: without a connection the status cannot be checked.
+    if (globalThis.navigator?.onLine === false) {
+      for (const n of numbers) out[n] = { state: 'onbekend' };
+      return out;
+    }
     for (const n of numbers) {
       out[n] = this.offline.has(n)
         ? { state: 'offline', lastSeen: new Date(now - 6 * 3600_000).toISOString() }

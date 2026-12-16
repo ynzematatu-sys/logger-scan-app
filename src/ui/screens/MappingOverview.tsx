@@ -54,6 +54,7 @@ export function MappingOverview() {
           {summary.readyToLeave
             ? '✅ Klaar om te vertrekken: alle posities gevuld en online.'
             : `Nog niet klaar: ${summary.empty} leeg, ${summary.offline.length} niet online.`}
+          {!navigator.onLine && <div className="small">Geen verbinding: de status van de loggers kan nu niet worden gecontroleerd (onbekend). Controleer dit zodra er weer bereik is, vóór vertrek.</div>}
         </div>
         <div className="stats">
           <div><b>{summary.filled}</b>/{summary.total}<small>gevuld</small></div>

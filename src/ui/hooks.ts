@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { repo, statusSource } from '../services';
+import { repo, statusSource, syncService } from '../services';
+import type { SyncState } from '../sync/syncService';
 import type { Customer, Hall, LoggerStatus, Mapping } from '../domain/types';
 
 /** Runs an async query and re-runs it after every repository write. */
@@ -28,7 +29,8 @@ export function useStatuses(numbers: string[]): Record<string, LoggerStatus> {
     load();
     const unsub = statusSource.subscribe?.(load);
     const t = setInterval(load, 15_000);
-    return () => { alive = false; unsub?.(); clearInterval(t); };
+    addEventListener('online', load); addEventListener('offline', load);
+    return () => { alive = false; unsub?.(); clearInterval(t); removeEventListener('online', load); removeEventListener('offline', load); };
   }, [key]);
   return value;
 }
@@ -48,4 +50,10 @@ export function useCatalog(): Catalog | undefined {
 export function formatDateTime(iso?: string): string {
   if (!iso) return '';
   return new Date(iso).toLocaleString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+export function useSyncState(): SyncState {
+  const [s, setS] = useState<SyncState>(syncService.getState());
+  useEffect(() => syncService.subscribe(setS), []);
+  return s;
 }
