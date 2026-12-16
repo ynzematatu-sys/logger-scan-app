@@ -3,7 +3,9 @@ import { useParams } from 'react-router-dom';
 import { getTechnician, scanService, statusSource } from '../../services';
 import { findPosition, normalizeLoggerNumber, type ScanWarning } from '../../domain/scanning';
 import type { LoggerStatus } from '../../domain/types';
-import { useMappingData } from './MappingOverview';
+import { Legend, toneFor, useMappingData } from './MappingOverview';
+import { FloorPlan } from '../components/FloorPlan';
+import type { Position } from '../../domain/types';
 import { Card, Flash, Header, LoggerInput, StatusBadge, Warnings } from '../components/common';
 
 type Step =
@@ -13,7 +15,9 @@ type Step =
 
 export function HangScreen() {
   const { id = '' } = useParams();
-  const { mapping, summary, title } = useMappingData(id);
+  const { mapping, hall, summary, title } = useMappingData(id);
+  const [view, setView] = useState<'plan' | 'lijst'>('plan');
+  const [stack, setStack] = useState<Position[]>();
   const [step, setStep] = useState<Step>({ kind: 'logger' });
   const [error, setError] = useState<ScanWarning[]>([]);
   const [flash, setFlash] = useState<string>();
@@ -28,7 +32,7 @@ export function HangScreen() {
     const status = (await statusSource.getStatuses([logger]))[logger];
     const warnings = await scanService.checkLogger(logger, id, status);
     if (warnings.some((w) => w.blocking)) { setError(warnings); return; }
-    setPosInput('');
+    setPosInput(''); setStack(undefined);
     setStep({ kind: 'position', logger, status, warnings });
   }
 
@@ -77,15 +81,42 @@ export function HangScreen() {
               </label>
               <button className="btn primary" type="submit">OK</button>
             </form>
-            <p className="muted small">Of tik een positie aan (grijs = bezet):</p>
-            <div className="pos-grid">
-              {summary.rows.map((r) => (
-                <button key={r.position.code} className={`pos ${r.logger ? 'pos-filled' : ''}`} onClick={() => onPosition(r.position.code)}
-                  title={r.logger ? `bezet door ${r.logger.number}` : 'vrij'}>
-                  {r.position.code}<small>{r.position.height}</small>
-                </button>
-              ))}
+            <div className="tabs">
+              <button className={view === 'plan' ? 'active' : ''} onClick={() => setView('plan')}>Plattegrond</button>
+              <button className={view === 'lijst' ? 'active' : ''} onClick={() => setView('lijst')}>Lijst</button>
             </div>
+            {view === 'plan' && hall ? (
+              <>
+                <p className="muted small">Tik op een punt. Bij meerdere hoogtes kies je daarna de hoogte.</p>
+                <FloorPlan hall={hall} positions={mapping.positions} tone={toneFor(summary)}
+                  onTap={(_t, items) => { if (!items) return; if (items.length === 1) onPosition(items[0].code); else setStack(items); }} />
+                <Legend />
+                {stack && (
+                  <div className="stack-choice">
+                    <p><b>Welke hoogte?</b></p>
+                    <div className="pos-grid">
+                      {stack.map((p) => {
+                        const occ = summary.rows.find((r) => r.position.code === p.code)?.logger;
+                        return (
+                          <button key={p.code} className={`pos ${occ ? 'pos-filled' : ''}`} onClick={() => { setStack(undefined); onPosition(p.code); }}>
+                            {p.code}<small>{p.height}{occ ? ` · ${occ.number}` : ''}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="pos-grid">
+                {summary.rows.map((r) => (
+                  <button key={r.position.code} className={`pos ${r.logger ? 'pos-filled' : ''}`} onClick={() => onPosition(r.position.code)}
+                    title={r.logger ? `bezet door ${r.logger.number}` : 'vrij'}>
+                    {r.position.code}<small>{r.position.height}</small>
+                  </button>
+                ))}
+              </div>
+            )}
             <button className="btn link" onClick={() => setStep({ kind: 'logger' })}>Annuleren</button>
           </Card>
         )}

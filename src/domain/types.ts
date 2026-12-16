@@ -52,6 +52,7 @@ export interface Hall {
   positions: Position[];
   /** Background image (PDFs are converted to an image when uploaded). */
   background?: { dataUrl: string; fileName: string };
+  backgroundOpacity?: number;
 }
 
 export interface Mapping {

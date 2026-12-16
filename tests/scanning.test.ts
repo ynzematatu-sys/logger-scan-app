@@ -7,7 +7,7 @@ import type { LoggerStatus } from '../src/domain/types';
 
 const ONLINE: LoggerStatus = { state: 'online' };
 const OFFLINE: LoggerStatus = { state: 'offline' };
-const M = 'm-farma-a-w'; // empty mapping in the seed (12 positions)
+const M = 'm-farma-a-w'; // empty mapping in the seed
 const M2 = 'm-log-1-z';
 
 let repo: MemoryRepository;
@@ -33,7 +33,7 @@ describe('ophangen', () => {
     expect(ev).toHaveLength(1);
     expect(ev[0]).toMatchObject({
       type: 'ophangen', customerName: 'Voorbeeld Farma BV', hallName: 'Hal A (koelcel)',
-      positionCode: 'P01', height: 'laag', technician: 'Test', timestamp: '2026-12-16T10:00:00.000Z',
+      positionCode: 'P01', height: (await repo.getMapping(M))!.positions[0].height, technician: 'Test', timestamp: '2026-12-16T10:00:00.000Z',
     });
   });
 
@@ -54,7 +54,8 @@ describe('ophangen', () => {
   });
 
   it('waarschuwt als de logger al elders hangt en meldt hem daar af na bevestiging', async () => {
-    await svc.hang({ loggerNumber: '1002', mappingId: M2, positionCode: 'P05', technician: 'Test', status: ONLINE });
+    const m2pos = (await repo.getMapping(M2))!.positions[4].code;
+    expect((await svc.hang({ loggerNumber: '1002', mappingId: M2, positionCode: m2pos, technician: 'Test', status: ONLINE })).done).toBe(true);
     const r1 = await hang('1002', 'P02');
     expect(r1).toMatchObject({ done: false, needsConfirmation: true });
     expect(r1.warnings.map((w) => w.code)).toEqual(['al-elders-opgehangen']);

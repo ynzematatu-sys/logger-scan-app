@@ -11,7 +11,7 @@ hallen en loggers zijn verzonnen.
 |---|---|---|
 | 1 | Register, ophangen/ophalen met handmatige invoer, mock-databron, CSV, tests | ✅ klaar |
 | 2 | QR-scannen met de telefooncamera, test-QR-codes | ✅ klaar |
-| 3 | Klanten/hallen beheren, plattegrond-editor (incl. pdf/afbeelding als achtergrond), positievoorstel volgens regels | gepland |
+| 3 | Klanten/hallen beheren, plattegrond-editor (incl. pdf/afbeelding als achtergrond), positievoorstel volgens regels, posities aantikken | ✅ klaar |
 | 4 | Offline (PWA) en synchronisatiewachtrij | gepland |
 
 ## Starten
@@ -60,21 +60,51 @@ Telefoon en pc zien dus elk hun eigen testdata. *Testpaneel → Testdata resette
   `LoggerStatusSource` in `src/status/statusSource.ts` en wordt ingesteld in `src/services/index.ts`.
 - **Seed-data:** `src/data/seed.ts`: loggers 1001–1400, drie verzonnen klanten, vier hallen,
   drie mappings (één half opgehangen).
-- **Posities van de voorbeeldhallen:** voorlopig een simpele verdeling (punten met elk
-  laag/midden/hoog). Het positievoorstel volgens regels komt in stap 3.
+- **Posities van de voorbeeldhallen:** voorgesteld met de placeholder-regels.
 - **Geen server:** alle opslag loopt via de interface `Repository` (`src/data/repository.ts`),
   nu met IndexedDB (`dexieRepository.ts`). Een server/AWS-versie implementeert dezelfde interface.
   Elke scan heeft een `syncedAt`-veld als basis voor de synchronisatiewachtrij.
 
-## Positieregels
+## Positieregels (PLACEHOLDERS)
 
-Komen in stap 3 in `src/config/positionRules.ts`, met **placeholder-waarden**.
-Deze waarden (rasterafstand, hoogtes per stelling, extra punten bij deuren/koelunits/dak)
-**moeten nog door consultancy worden vastgesteld**. Het zijn geen normwaarden.
+> ⚠️ De regels en hun waarden zijn **nog niet vastgesteld** en zijn **geen normwaarden**.
+> Consultancy moet ze nog bepalen. Ze staan er alleen zodat de app iets kan voorstellen.
+
+- **Standaardwaarden:** `src/config/positionRules.ts` (elke waarde is gemarkeerd met `PLACEHOLDER`).
+- **Tijdelijk aanpassen in de app:** *Positieregels* op het startscherm (opgeslagen in de browser).
+- **Logica:** `src/domain/positions.ts` (`proposePositions`), getest in `tests/positions.test.ts`.
+
+Wat de regels nu doen:
+
+| Regel | Placeholder | Betekenis |
+|---|---|---|
+| Meetpunten langs een stelling | max. 10 m uit elkaar | Punten gelijk verdeeld over de lange kant; korte stelling = 1 punt |
+| Hoogtes per stellingpunt | laag, midden, hoog | Elke hoogte is een eigen positie (= eigen logger) |
+| Raster open vloer | max. 10 m, 1 m van de muur | Gelijk verdeeld; vervalt in/bij stellingen |
+| Hoogtes per rasterpunt | midden | |
+| Min. afstand rasterpunt tot ander punt | 3 m | Voorkomt dubbele punten vlak naast elkaar |
+| Vaste punten | deur: midden · koelunit: midden · dak: hoog · overig: midden | Leeg = geen positie |
+
+Nummering: van voor naar achter, links naar rechts, per punt laag → midden → hoog (P01, P02 …;
+vanaf 100 posities P001 …). Het aantal posities is het aantal benodigde loggers.
+
+## Hallen en plattegrond (consultant)
+
+- *Klanten en hallen* → klant toevoegen → *+ Hal* (naam en buitenmaten) → hal-editor.
+- **Achtergrond:** afbeelding of pdf. Een pdf wordt bij het uploaden omgezet naar een afbeelding
+  (eerste pagina, via pdf.js), zodat de telefoon van de monteur geen pdf hoeft te openen.
+  De afbeelding wordt uitgerekt over de buitenmaten van de hal: zorg dat de maten kloppen.
+- **Tekenen:** *+ Stelling*, *+ Vast punt* (deur/koelunit/dak/overig) of *+ Positie*, en tik op de plek.
+  Slepen verplaatst; tik op een item om maten, hoogtes enz. aan te passen of te verwijderen.
+- *Posities voorstellen* vervangt alle posities door een voorstel volgens de regels.
+  *Hernummeren* sluit gaten na verwijderen.
+- Een mapping krijgt bij het aanmaken een **kopie** van de posities van de hal. Later de hal aanpassen
+  verandert bestaande mappingen niet.
 
 ## Werking (kort)
 
-- **Ophangen:** logger scannen/intypen → status (online/offline) → positie intoetsen of aantikken.
+- **Ophangen:** logger scannen/intypen → status (online/offline) → positie intoetsen, of aantikken
+  op de plattegrond (bij meerdere hoogtes op één punt kies je daarna de hoogte) of in de lijst.
   Waarschuwingen: logger hangt al elders (doorgaan meldt hem daar af), positie bezet
   (doorgaan zet de vorige logger op vrij), logger offline. Dubbele scan op dezelfde positie
   en onbekende loggers/posities worden geweigerd. Elke afwijking vraagt eerst om bevestiging.
@@ -96,7 +126,8 @@ Deze waarden (rasterafstand, hoogtes per stelling, extra punten bij deuren/koelu
 
 ```
 src/
-  domain/      types, scanlogica (waarschuwingen, ophangen/ophalen), CSV
+  config/      positionRules.ts – positieregels (PLACEHOLDERS)
+  domain/      types, scanlogica, positievoorstel, CSV
   data/        Repository-interface, IndexedDB- en geheugenversie, seed-data
   status/      LoggerStatusSource-interface + nep-databron
   services/    ScanService (koppelt logica, opslag en status) + app-instellingen

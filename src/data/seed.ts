@@ -1,8 +1,10 @@
 // Fictitious demo data: 400 loggers (1001–1400), a few example customers and halls.
-// NOT real customers. Positions here are a simple placeholder layout; the
-// rule-based position proposal comes with the floor plan editor (step 3).
-import type { Customer, Hall, Logger, Mapping, Position } from '../domain/types';
-import { HEIGHTS, mappingLabel } from '../domain/types';
+// NOT real customers. Positions come from the proposal with the default
+// (placeholder) rules in src/config/positionRules.ts.
+import type { Customer, FixedPoint, Hall, Logger, Mapping, Rack } from '../domain/types';
+import { mappingLabel } from '../domain/types';
+import { proposePositions } from '../domain/positions';
+import { DEFAULT_POSITION_RULES } from '../config/positionRules';
 import { planHang } from '../domain/scanning';
 import type { Repository, SeedData } from './repository';
 import { makeLocate } from '../services/scanService';
@@ -10,39 +12,28 @@ import { makeLocate } from '../services/scanService';
 export const FIRST_LOGGER = 1001;
 export const LAST_LOGGER = 1400;
 
-/** Points spread over the hall, each with three heights (laag/midden/hoog). */
-function placeholderPositions(widthM: number, lengthM: number, points: number): Position[] {
-  const cols = Math.ceil(Math.sqrt(points * (widthM / lengthM)));
-  const rows = Math.ceil(points / cols);
-  const out: Position[] = [];
-  let n = 1;
-  for (let i = 0; i < points; i++) {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    const x = Math.round(((c + 0.5) * widthM) / cols * 10) / 10;
-    const y = Math.round(((r + 0.5) * lengthM) / rows * 10) / 10;
-    for (const height of HEIGHTS) {
-      out.push({ code: 'P' + String(n++).padStart(2, '0'), x, y, height, source: 'auto' });
-    }
-  }
-  return out;
-}
-
 export function buildSeed(year = new Date().getFullYear()): SeedData {
   const customers: Customer[] = [
     { id: 'c-farma', name: 'Voorbeeld Farma BV' },
     { id: 'c-logistiek', name: 'Demo Logistiek' },
     { id: 'c-groothandel', name: 'Testklant Groothandel' },
   ];
-  const hall = (id: string, customerId: string, name: string, w: number, l: number, points: number): Hall => ({
-    id, customerId, name, widthM: w, lengthM: l, racks: [], fixedPoints: [],
-    positions: placeholderPositions(w, l, points),
-  });
+  let rid = 0;
+  const racks = (n: number, x: number, y0: number, w: number, d: number, gap: number): Rack[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `r${++rid}`, label: String.fromCharCode(65 + i), x, y: y0 + i * gap, widthM: w, depthM: d }));
+  const fp = (kind: FixedPoint['kind'], x: number, y: number): FixedPoint => ({ id: `f${++rid}`, kind, x, y });
+  const hall = (id: string, customerId: string, name: string, w: number, l: number, rs: Rack[], fps: FixedPoint[]): Hall => {
+    const h = { id, customerId, name, widthM: w, lengthM: l, racks: rs, fixedPoints: fps, positions: [] as Hall['positions'] };
+    h.positions = proposePositions(h, DEFAULT_POSITION_RULES);
+    return h;
+  };
   const halls: Hall[] = [
-    hall('h-farma-a', 'c-farma', 'Hal A (koelcel)', 20, 12, 4),
-    hall('h-farma-b', 'c-farma', 'Hal B (magazijn)', 60, 40, 10),
-    hall('h-log-1', 'c-logistiek', 'Hal 1', 80, 50, 12),
-    hall('h-groot-exp', 'c-groothandel', 'Expeditiehal', 40, 25, 6),
+    hall('h-farma-a', 'c-farma', 'Hal A (koelcel)', 20, 12, racks(2, 2, 3, 16, 1.2, 5), [fp('koelunit', 10, 0.5), fp('deur', 0.3, 6)]),
+    hall('h-farma-b', 'c-farma', 'Hal B (magazijn)', 60, 40, racks(5, 5, 5, 45, 1.5, 7),
+      [fp('deur', 59.7, 20), fp('deur', 59.7, 34), fp('dak', 30, 20), fp('koelunit', 0.5, 20)]),
+    hall('h-log-1', 'c-logistiek', 'Hal 1', 80, 50, racks(6, 8, 6, 55, 1.2, 7),
+      [fp('deur', 40, 49.7), fp('dak', 20, 25), fp('dak', 60, 25)]),
+    hall('h-groot-exp', 'c-groothandel', 'Expeditiehal', 40, 25, racks(2, 4, 4, 20, 1.2, 8), [fp('deur', 39.7, 12)]),
   ];
   const mapping = (id: string, h: Hall, season: Mapping['season']): Mapping => ({
     id, customerId: h.customerId, hallId: h.id, season, year,

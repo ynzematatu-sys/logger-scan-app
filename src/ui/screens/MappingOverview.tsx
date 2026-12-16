@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { repo } from '../../services';
-import { summarizeMapping } from '../../domain/scanning';
+import { summarizeMapping, type MappingSummary } from '../../domain/scanning';
+import type { Position } from '../../domain/types';
+import { FloorPlan, type PointTone } from '../components/FloorPlan';
 import { mappingLabel } from '../../domain/types';
 import { useCatalog, useRepo, useStatuses } from '../hooks';
 import { Card, Header, StatusBadge } from '../components/common';
@@ -18,9 +20,30 @@ export function useMappingData(id: string) {
   return { cat, mapping, customer, hall, hung, statuses, summary, title };
 }
 
+/** Colour of a point on the plan, from the fill state of its positions. */
+export function toneFor(summary: MappingSummary) {
+  const byCode = new Map(summary.rows.map((r) => [r.position.code, r]));
+  return (items: Position[]): PointTone => {
+    const rows = items.map((p) => byCode.get(p.code)!);
+    const filled = rows.filter((r) => r?.logger);
+    if (filled.some((r) => r.status?.state !== 'online')) return 'offline';
+    if (filled.length === 0) return 'leeg';
+    return filled.length === rows.length ? 'gevuld' : 'deels';
+  };
+}
+
+export function Legend() {
+  return (
+    <div className="legend small">
+      <span><i className="dot tone-leeg" />leeg</span><span><i className="dot tone-deels" />deels</span>
+      <span><i className="dot tone-gevuld" />gevuld</span><span><i className="dot tone-offline" />offline</span>
+    </div>
+  );
+}
+
 export function MappingOverview() {
   const { id = '' } = useParams();
-  const { mapping, customer, summary, title } = useMappingData(id);
+  const { mapping, customer, hall, summary, title } = useMappingData(id);
   if (!mapping || !summary) return <Header title="Mapping" back="/monteur" />;
   return (
     <>
@@ -41,6 +64,13 @@ export function MappingOverview() {
           <Link className="btn primary big" to={`/mapping/${id}/ophangen`}>Ophangen</Link>
           <Link className="btn big" to={`/mapping/${id}/ophalen`}>Ophalen</Link>
         </div>
+        {hall && (
+          <Card>
+            <h3>Plattegrond</h3>
+            <FloorPlan hall={hall} positions={mapping.positions} tone={toneFor(summary)} />
+            <Legend />
+          </Card>
+        )}
         <Card>
           <h3>Posities</h3>
           <table className="table">

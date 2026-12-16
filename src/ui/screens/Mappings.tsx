@@ -58,13 +58,13 @@ export function Mappings() {
             </label>
           </div>
           {hall && (
-            <p className={hall.positions.length > free ? 'warn-text' : 'muted'}>
+            <p className={hall.positions.length > free || !hall.positions.length ? 'warn-text' : 'muted'}>
               Benodigde loggers: <b>{hall.positions.length}</b> (posities van de hal) · nu vrij in register: {free}
             </p>
           )}
-          <button className="btn primary" disabled={!hall} onClick={create}>Mapping aanmaken</button>
+          <button className="btn primary" disabled={!hall || !hall.positions.length} onClick={create}>Mapping aanmaken</button>
           {msg && <p>{msg}</p>}
-          <p className="muted small">Klanten, hallen en de plattegrond met positievoorstel komen in stap 3. Nu worden de (voorlopige) posities uit de voorbeeldhallen gebruikt.</p>
+          <p className="muted small">De mapping krijgt een kopie van de huidige posities van de hal. Posities aanpassen doe je bij <Link to="/klanten">Klanten en hallen</Link>.</p>
         </Card>
         <Card>
           <h3>Bestaande mappingen</h3>

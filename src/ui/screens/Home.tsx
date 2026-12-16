@@ -21,8 +21,10 @@ export function Home() {
         </nav>
         <h2>Consultant &amp; kantoor</h2>
         <nav className="tiles">
+          <Link className="tile" to="/klanten">🏭 Klanten en hallen<small>Plattegrond tekenen en posities voorstellen</small></Link>
           <Link className="tile" to="/mappingen">🗂️ Mappingen<small>Overzicht en nieuwe mapping</small></Link>
           <Link className="tile" to="/register">📋 Loggerregister<small>Status, scanlog, CSV</small></Link>
+          <Link className="tile" to="/instellingen">⚙️ Positieregels<small>Voorlopige waarden (placeholders)</small></Link>
         </nav>
         <h2>Test</h2>
         <nav className="tiles">
