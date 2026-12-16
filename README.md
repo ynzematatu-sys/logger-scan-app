@@ -10,7 +10,7 @@ hallen en loggers zijn verzonnen.
 | Stap | Inhoud | Status |
 |---|---|---|
 | 1 | Register, ophangen/ophalen met handmatige invoer, mock-databron, CSV, tests | ✅ klaar |
-| 2 | QR-scannen met de telefooncamera | gepland |
+| 2 | QR-scannen met de telefooncamera, test-QR-codes | ✅ klaar |
 | 3 | Klanten/hallen beheren, plattegrond-editor (incl. pdf/afbeelding als achtergrond), positievoorstel volgens regels | gepland |
 | 4 | Offline (PWA) en synchronisatiewachtrij | gepland |
 
@@ -20,7 +20,8 @@ Nodig: Node.js 20 of nieuwer.
 
 ```bash
 npm install
-npm run dev      # start op http://localhost:5173 (ook bereikbaar op het lokale netwerk)
+npm run dev        # start op http://localhost:5173 (ook bereikbaar op het lokale netwerk)
+npm run dev:https  # idem via https (nodig voor de camera op de telefoon)
 npm test         # tests van de kernlogica
 npm run build    # productieversie in dist/
 ```
@@ -31,9 +32,22 @@ npm run build    # productieversie in dist/
   en zet hem op `https://<account>.github.io/logger-scan-app/`.
   Let op: bij een **privé**-repository werkt GitHub Pages alleen met een betaald
   GitHub-abonnement (Pro of hoger). Eenmalig instellen: *Settings → Pages → Source: GitHub Actions*.
-- **Lokaal netwerk:** `npm run dev` toont een `Network:`-adres (bijv. `http://192.168.1.20:5173`).
-  Open dat op een telefoon in hetzelfde wifi-netwerk. De camera (stap 2) werkt in de browser
-  alleen via https; daarvoor komt in stap 2 een https-optie voor de dev-server.
+- **Lokaal netwerk:** `npm run dev:https` toont een `Network:`-adres (bijv. `https://192.168.1.20:5173`).
+  Open dat op een telefoon in hetzelfde wifi-netwerk. Het certificaat is zelfondertekend: de browser
+  waarschuwt eenmalig; kies *Geavanceerd → toch doorgaan*. De camera werkt in de browser
+  alleen via https (of op `localhost`); zonder https kun je het nummer nog wel intypen.
+
+## QR-scannen
+
+- Bij **Ophangen** opent *Scan QR-code* de achtercamera; na één scan gaat de app door naar de positiekeuze.
+- Bij **Ophalen** blijft de camera open (doorlopend scannen): scan de loggers na elkaar, het resultaat
+  verschijnt onderin beeld. Bij een vraag (bijv. "hoort bij andere mapping, toch ophalen?") sluit de camera.
+- De QR bevat alleen het loggernummer. Spaties, een tekst ervoor of een URL die op het nummer eindigt
+  worden ook geaccepteerd (`parseLoggerQr` in `src/domain/scanning.ts`).
+- **Test-QR-codes:** *Testpaneel → QR-codes tonen / afdrukken* maakt een vel codes voor de nep-loggers.
+  Open dat op een pc-scherm (of print het) en scan met de telefoon.
+- Bibliotheek: `@zxing/browser` (scannen) en `qrcode` (test-codes maken). Beide worden pas geladen
+  als ze nodig zijn.
 
 Gegevens worden alleen in de browser van het apparaat opgeslagen (IndexedDB).
 Telefoon en pc zien dus elk hun eigen testdata. *Testpaneel → Testdata resetten* zet alles terug.

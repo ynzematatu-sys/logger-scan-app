@@ -31,6 +31,18 @@ export function normalizeLoggerNumber(input: string): string {
   return input.trim().toUpperCase();
 }
 
+/**
+ * Reads a logger number from QR content. The QR should hold only the number,
+ * but we tolerate whitespace, a prefix ("LOGGER 1023") or a URL ending in the number.
+ * Returns undefined when no number can be found.
+ */
+export function parseLoggerQr(text: string): string | undefined {
+  const t = text.trim();
+  if (/^\d+$/.test(t)) return t;
+  const groups = t.match(/\d{3,}/g);
+  return groups ? groups[groups.length - 1] : undefined;
+}
+
 /** Accepts "7", "07", "P7", "p07" and returns the matching position of the mapping. */
 export function findPosition(mapping: Mapping, input: string): Position | undefined {
   const raw = input.trim().toUpperCase();

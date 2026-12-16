@@ -61,7 +61,6 @@ export function HangScreen() {
           <Card>
             <h3>1. Scan of typ de logger</h3>
             <LoggerInput onSubmit={onLogger} />
-            <p className="muted small">QR-scannen met de camera volgt in stap 2.</p>
           </Card>
         )}
 

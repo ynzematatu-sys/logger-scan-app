@@ -32,7 +32,8 @@ export function PickupScreen() {
         <Flash message={flash} />
         <Card>
           <h3>Scan of typ elke logger die je ophaalt</h3>
-          <LoggerInput onSubmit={(v) => pickup(v)} disabled={!!pending} />
+          <LoggerInput onSubmit={(v) => pickup(v)} disabled={!!pending} continuous
+            feedback={flash ? { text: flash, ok: true } : warnings[0] ? { text: warnings[0].message, ok: false } : undefined} />
           <Warnings warnings={warnings} />
           {pending && (
             <div className="actions">

@@ -7,6 +7,8 @@ import { PickupScreen } from './screens/PickupScreen';
 import { Register } from './screens/Register';
 import { Mappings } from './screens/Mappings';
 import { TestPanel } from './screens/TestPanel';
+import { lazy, Suspense } from 'react';
+const QrSheet = lazy(() => import('./screens/QrSheet').then((m) => ({ default: m.QrSheet })));
 
 // HashRouter: works on GitHub Pages without server-side rewrites.
 export function App() {
@@ -21,6 +23,7 @@ export function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/mappingen" element={<Mappings />} />
         <Route path="/test" element={<TestPanel />} />
+        <Route path="/test/qr" element={<Suspense fallback={null}><QrSheet /></Suspense>} />
         <Route path="*" element={<Home />} />
       </Routes>
     </HashRouter>

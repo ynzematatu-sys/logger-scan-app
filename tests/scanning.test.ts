@@ -144,3 +144,14 @@ describe('positie intoetsen', () => {
     expect(findPosition(mapping, 'x')).toBeUndefined();
   });
 });
+
+describe('QR-inhoud lezen', () => {
+  it('leest het loggernummer, ook met spaties, prefix of URL', async () => {
+    const { parseLoggerQr } = await import('../src/domain/scanning');
+    expect(parseLoggerQr('1023')).toBe('1023');
+    expect(parseLoggerQr(' 1023\n')).toBe('1023');
+    expect(parseLoggerQr('LOGGER 1023')).toBe('1023');
+    expect(parseLoggerQr('https://example.com/l/1023')).toBe('1023');
+    expect(parseLoggerQr('hallo')).toBeUndefined();
+  });
+});

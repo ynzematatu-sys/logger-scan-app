@@ -4,6 +4,7 @@ import { resetToSeed, FIRST_LOGGER, LAST_LOGGER } from '../../data/seed';
 import { DEFAULT_OFFLINE } from '../../status/mockStatusSource';
 import { normalizeLoggerNumber } from '../../domain/scanning';
 import { useRepo } from '../hooks';
+import { Link } from 'react-router-dom';
 import { Card, Header, LoggerInput } from '../components/common';
 
 export function TestPanel() {
@@ -32,7 +33,7 @@ export function TestPanel() {
         <Card className="card-test">
           <h3>Nep-databron: online / offline</h3>
           <p className="muted small">Hier speel je na of een logger data stuurt. Later komt hier een echte bron (bijv. Sense Anywhere) voor in de plaats.</p>
-          <LoggerInput label="Logger omzetten (online ⇄ offline)" onSubmit={toggle} />
+          <LoggerInput label="Logger omzetten (online ⇄ offline)" onSubmit={toggle} camera={false} />
           {msg && <p>{msg}</p>}
           <div className="actions">
             <button className="btn" onClick={() => { statusSource.setAll([]); setMsg('Alle loggers online.'); }}>Alles online</button>
@@ -44,6 +45,11 @@ export function TestPanel() {
             {offline.map((n) => <button key={n} className="chip" onClick={() => toggle(n)} title="Tik om online te zetten">{n} ✕</button>)}
             {!offline.length && <span className="muted">geen</span>}
           </div>
+        </Card>
+        <Card className="card-test">
+          <h3>Test-QR-codes</h3>
+          <p className="muted small">Een vel QR-codes voor de nep-loggers, om het scannen met de camera te testen.</p>
+          <Link className="btn" to="/test/qr">QR-codes tonen / afdrukken</Link>
         </Card>
         <Card className="card-test">
           <h3>Testdata</h3>
